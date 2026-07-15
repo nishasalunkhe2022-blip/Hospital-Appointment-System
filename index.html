@@ -1,0 +1,78 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Simple Hospital Appointments</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <style>
+    body{font-family:Arial,Helvetica,sans-serif;max-width:900px;margin:20px auto;padding:0 16px;color:#111}
+    header{display:flex;justify-content:space-between;align-items:center}
+    form{display:grid;grid-template-columns:1fr 200px;gap:8px;margin:12px 0}
+    input,select,button{padding:8px;border-radius:6px;border:1px solid #ccc}
+    button{background:#007bff;color:#fff;border:none;cursor:pointer}
+    .list{margin-top:16px}
+    .item{padding:10px;border:1px solid #eee;border-radius:6px;margin-bottom:8px}
+    .muted{color:#666;font-size:13px}
+  </style>
+</head>
+<body>
+  <header>
+    <h2>Hospital Appointment System (Simple)</h2>
+    <div class="muted">Demo — Localhost</div>
+  </header>
+
+  <form id="form">
+    <input id="name" placeholder="Patient name" required>
+    <input id="datetime" type="datetime-local" required>
+    <select id="doctor" style="grid-column:1 / -1">
+      <option value="">Select doctor</option>
+      <option>Dr. Priya Sharma</option>
+      <option>Dr. Amit Verma</option>
+      <option>Dr. Saira Khan</option>
+    </select>
+    <button type="submit">Add Appointment</button>
+  </form>
+
+  <div class="list" id="list">
+    <!-- appointments show here -->
+  </div>
+
+  <script>
+    async function fetchList(){
+      try{
+        const res = await fetch('/appointments');
+        const items = await res.json();
+        const list = document.getElementById('list');
+        if (!items.length) { list.innerHTML = '<div class="muted">No appointments</div>'; return; }
+        list.innerHTML = items.map(it =>
+          `<div class="item"><strong>${escapeHtml(it.patient)}</strong> — ${escapeHtml(it.doctor)}<br><span class="muted">${new Date(it.datetime).toLocaleString()}</span></div>`
+        ).join('');
+      }catch(e){
+        console.error(e);
+        document.getElementById('list').innerHTML = '<div class="muted">Error loading appointments</div>';
+      }
+    }
+
+    document.getElementById('form').addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const payload = {
+        patient: document.getElementById('name').value.trim(),
+        doctor: document.getElementById('doctor').value,
+        datetime: document.getElementById('datetime').value
+      };
+      if (!payload.patient || !payload.doctor || !payload.datetime) return alert('Fill all fields');
+      await fetch('/appointments', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(payload)
+      });
+      e.target.reset();
+      fetchList();
+    });
+
+    function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+
+    fetchList();
+  </script>
+</body>
+</html>
